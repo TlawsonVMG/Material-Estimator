@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Roofing Estimator</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background-color: #f5f5f5; }
+    h1 { color: #2c3e50; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, select { width: 220px; padding: 5px; margin-top: 2px; }
+    button { margin-top: 20px; padding: 10px 20px; background-color: #3498db; color: white; border: none; cursor: pointer; }
+    button:hover { background-color: #2980b9; }
+    #results { margin-top: 30px; padding: 20px; background-color: #ecf0f1; border-radius: 8px; }
+    .result-item { margin-bottom: 10px; }
+    .material { font-weight: bold; }
+    .waste { color: #e74c3c; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<h1>Roofing Estimator</h1>
+
+<form id="roofForm">
+  <label>Job Name
+    <input type="text" id="job_name" required>
+  </label>
+
+  <label>Roof Type
+    <select id="roof_type" required>
+      <option value="gable">Gable</option>
+      <option value="hip">Hip</option>
+      <option value="dutch_gable">Dutch Gable</option>
+      <option value="gambrel">Gambrel</option>
+      <option value="mansard">Mansard</option>
+      <option value="complex">Complex / Cut-up</option>
+    </select>
+  </label>
+
+  <label>Primary Pitch
+    <select id="primary_pitch" required>
+      <option value="3:12">3:12</option>
+      <option value="4:12">4:12</option>
+      <option value="5:12">5:12</option>
+      <option value="6:12">6:12</option>
+      <option value="7:12">7:12</option>
+      <option value="8:12">8:12</option>
+      <option value="9:12">9:12</option>
+      <option value="10:12+">10:12+</option>
+    </select>
+  </label>
+
+  <label>Total Plan Area (sq ft)
+    <input type="number" id="total_plan_area_sqft" step="0.01" required>
+  </label>
+
+  <label>Valley Count
+    <input type="number" id="valley_count" step="1" min="0" required>
+  </label>
+
+  <label>Dormer Count
+    <input type="number" id="dormer_count" step="1" min="0" required>
+  </label>
+
+  <label>Roof Plane Count
+    <input type="number" id="roof_plane_count" step="1" min="1" required>
+  </label>
+
+  <label>Total Eave Length (ft)
+    <input type="number" id="total_eave_length_ft" step="0.01" required>
+  </label>
+
+  <label>Total Ridge Length (ft)
+    <input type="number" id="total_ridge_length_ft" step="0.01" required>
+  </label>
+
+  <label>Total Rake Length (ft)
+    <input type="number" id="total_rake_length_ft" step="0.01" required>
+  </label>
+
+  <label>Total Hip Length (ft)
+    <input type="number" id="total_hip_length_ft" step="0.01" required>
+  </label>
+
+  <label>Total Valley Length (ft)
+    <input type="number" id="total_valley_length_ft" step="0.01" required>
+  </label>
+
+  <button type="submit">Get Estimate</button>
+</form>
+
+<div id="results"></div>
+
+<script>
+const form = document.getElementById('roofForm');
+const resultsDiv = document.getElementById('results');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  // Build payload matching Pydantic model
+  const payload = {
+    job_name: document.getElementById('job_name').value.trim(),
+    roof_type: document.getElementById('roof_type').value,
+    primary_pitch: document.getElementById('primary_pitch').value,
+    total_plan_area_sqft: Number(document.getElementById('total_plan_area_sqft').value),
+    valley_count: Number(document.getElementById('valley_count').value),
+    dormer_count: Number(document.getElementById('dormer_count').value),
+    roof_plane_count: Number(document.getElementById('roof_plane_count').value),
+    total_eave_length_ft: Number(document.getElementById('total_eave_length_ft').value),
+    total_ridge_length_ft: Number(document.getElementById('total_ridge_length_ft').value),
+    total_rake_length_ft: Number(document.getElementById('total_rake_length_ft').value),
+    total_hip_length_ft: Number(document.getElementById('total_hip_length_ft').value),
+    total_valley_length_ft: Number(document.getElementById('total_valley_length_ft').value)
+  };
+
+  try {
+    const response = await fetch('/estimate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) throw new Error(`Server returned status ${response.status}`);
+
+    const data = await response.json();
+    const estimate = data.estimate;
+
+    resultsDiv.innerHTML = `
+      <h2>Estimate for ${estimate.job_name}</h2>
+      <div class="result-item"><span class="material">Shingles Bundles:</span> ${estimate.shingles_bundles}</div>
+      <div class="result-item"><span class="material">Underlayment Rolls:</span> ${estimate.underlayment_rolls}</div>
+      <div class="result-item"><span class="material">Ice & Water Rolls:</span> ${estimate.ice_and_water_rolls}</div>
+      <div class="result-item"><span class="material">Drip Edge Pieces:</span> ${estimate.drip_edge_pieces}</div>
+      <div class="result-item"><span class="material">Ridge Cap Bundles:</span> ${estimate.ridge_caps_bundles}</div>
+      <div class="result-item"><span class="waste">Shingle Waste Percentage:</span> ${estimate.waste_percentage_shingles}%</div>
+      <div class="result-item"><em>${estimate.notes}</em></div>
+    `;
+
+  } catch (err) {
+    resultsDiv.innerHTML = `<p style="color:red;">Error connecting to API: ${err.message}</p>`;
+  }
+});
+</script>
+
+</body>
+</html>
